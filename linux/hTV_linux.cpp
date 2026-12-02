@@ -58,7 +58,7 @@ static int FlattenVersion(const char* s) {
     int a = 0, b = 0, c = 0;
     while (*s && (*s < '0' || *s > '9')) s++;
     if (sscanf(s, "%d.%d.%d", &a, &b, &c) < 2) return 0;
-    return a * 10000 + b * 100 + c;
+    return a * 1000000 + b * 1000 + c;
 }
 
 // Fetches VERSION from GitHub in the background and, if it's newer than this

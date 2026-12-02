@@ -1030,6 +1030,19 @@ static size_t UpdateCheckWriteCallback(void* contents, size_t size, size_t nmemb
     return size * nmemb;
 }
 
+// The first number of the form X.Y.Z in a text ("1.0.12", "v1.0.12", "hTV v1.0.12"), as one number to compare (three digits in
+// each place); -1 when there is none.
+static long long UpdateVersionNumber(const char* text) {
+    for (const char* p = text; *p != '\0'; p++) {
+        if (*p < '0' || *p > '9') continue;
+        int a = 0, b = 0, c = 0;
+        if (sscanf(p, "%d.%d.%d", &a, &b, &c) == 3)
+            return (long long)a * 1000000LL + (long long)b * 1000LL + c;
+        while (p[1] >= '0' && p[1] <= '9') p++;      // (this number is not the start of X.Y.Z: go on after it)
+    }
+    return -1;
+}
+
 static int32 BackgroundUpdateChecker(void* data) {
     const char* targetUrl = "https://raw.githubusercontent.com/ablyssx74/hTV/refs/heads/main/VERSION";
     const char* localVersion = APP_LOCAL_VERSION;
@@ -1047,13 +1060,20 @@ static int32 BackgroundUpdateChecker(void* data) {
     curl_easy_setopt(curl, CURLOPT_TIMEOUT, 10L);
     curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
 
-    curl_easy_perform(curl);
+    const CURLcode result = curl_easy_perform(curl);
+    long status = 0;
+    curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &status);
     curl_easy_cleanup(curl);
+    // (only a good answer is looked at: an error page is not a version, and a version that is not newer is no update)
+    if (result != CURLE_OK || status != 200)
+        return B_OK;
 
     BString remoteVersionStr = buffer.c_str();
     remoteVersionStr.Trim();
 
-    if (remoteVersionStr.Length() > 0 && remoteVersionStr != localVersion) {
+    const long long remoteNumber = UpdateVersionNumber(remoteVersionStr.String());
+    const long long localNumber = UpdateVersionNumber(localVersion);
+    if (remoteNumber >= 0 && localNumber >= 0 && remoteNumber > localNumber) {
         BNotification updateAlert(B_INFORMATION_NOTIFICATION);
         updateAlert.SetGroup("hTV");
         updateAlert.SetTitle("Update Available");
