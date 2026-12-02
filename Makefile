@@ -1,6 +1,7 @@
 # hTV Build Script (Native Haiku OS Conversion)
 SHELL := /bin/bash
 GUI_TARGET = hTV
+UPDATE_TARGET = hTVUpdateHelper
 # The one place a release changes is the VERSION file: the program, the package and the resource all take it from there.
 VERSION := $(shell tr -d 'v \r\n' < VERSION)
 V_MAJOR := $(word 1,$(subst ., ,$(VERSION)))
@@ -85,11 +86,19 @@ hTV.o: VERSION
 
 # Deep system cleaning target
 clean:
-	rm -f *.o *.rsrc *.hpkg *.version.rdef $(GUI_TARGET) 
+	rm -f *.o *.rsrc *.hpkg *.version.rdef $(GUI_TARGET) $(UPDATE_TARGET)
 	rm -rf build
 
 
-release: all
+# The download window for a newer version (started by hTV a few seconds after it opens)
+$(UPDATE_TARGET): update_helper.cpp update_helper.rdef
+	$(CXX) -std=c++17 -O2 -Wall -I/boot/system/develop/headers/private/interface \
+		-I/boot/system/develop/headers/private/shared -o $(UPDATE_TARGET) update_helper.cpp -lbe -lshared -lcurl
+	rc -o update_helper.rsrc update_helper.rdef
+	xres -o $(UPDATE_TARGET) update_helper.rsrc
+	mimeset -f $(UPDATE_TARGET)
+
+release: all $(UPDATE_TARGET)
 	@[ -n "$(PACKAGE_DIR)" ] || { echo "PACKAGE_DIR is undefined"; exit 1; }
 	rm -rf "./$(PACKAGE_DIR)"
 	mkdir -p $(PACKAGE_DIR)
@@ -98,6 +107,8 @@ release: all
 	mkdir -p $(PACKAGE_DIR)/bin
 	mkdir -p $(PACKAGE_DIR)/data/deskbar/menu/Applications
 	cp $(GUI_TARGET) $(PACKAGE_DIR)/apps/$(GUI_TARGET)
+	mkdir -p $(PACKAGE_DIR)/data/$(GUI_TARGET)
+	cp $(UPDATE_TARGET) $(PACKAGE_DIR)/data/$(GUI_TARGET)/$(UPDATE_TARGET)
 	ln -s ../apps/$(GUI_TARGET) $(PACKAGE_DIR)/bin/$(GUI_TARGET)
 	ln -s ../../../../apps/$(GUI_TARGET) $(PACKAGE_DIR)/data/deskbar/menu/Applications/$(GUI_TARGET)
 	package create -C $(PACKAGE_DIR) $(GUI_TARGET)-$(VERSION)-$(REVISION)-$(ARCH).hpkg	
