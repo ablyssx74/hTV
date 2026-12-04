@@ -11,6 +11,9 @@
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
 #include <QDesktopServices>
+#include <QFileInfo>
+#include <QProcess>
+#include <QRegularExpression>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QUrl>
@@ -32,6 +35,25 @@
 #include <clocale>
 
 namespace {
+
+// The update window (update_window.cpp, a program of its own): what changed, the download with its checksum, the install.
+// It sits beside the program in a build folder, in ../lib/htv once installed. False when it is not there.
+bool StartUpdateWindow(const QString& remote, const QString& local)
+{
+    static const QRegularExpression number(R"(\d+\.\d+\.\d+)");
+    const QString version = number.match(remote).captured(0);
+    if (version.isEmpty())
+        return false;
+    const QString here = QCoreApplication::applicationDirPath();
+    for (const QString& program : {here + "/htv-update", here + "/../lib/htv/htv-update"}) {
+        if (!QFileInfo(program).isExecutable())
+            continue;
+        return QProcess::startDetached(program, {"--name", "hTV", "--repo", "ablyssx74/hTV",
+            "--package", "htv", "--tag", "v" + version, "--version", version,
+            "--running", QString(local).remove('v'), "--pid", QString::number(QCoreApplication::applicationPid())});
+    }
+    return false;
+}
 
 // ---- small layout helpers --------------------------------------------
 
@@ -440,6 +462,8 @@ void NotifyLinuxUpdateAvailable(const std::string& remoteVersion, const std::str
     const QString remote = QString::fromStdString(remoteVersion);
     const QString local = QString::fromStdString(localVersion);
     QMetaObject::invokeMethod(gQtContext, [remote, local]() {
+        if (StartUpdateWindow(remote, local))
+            return;
         const QString title = "hTV Update Available";
         const QString text = QString("A newer version of hTV is available! (%1)").arg(remote);
 

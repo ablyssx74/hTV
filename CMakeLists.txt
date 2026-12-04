@@ -32,7 +32,7 @@ pkg_check_modules(SWSCALE REQUIRED IMPORTED_TARGET libswscale)
 pkg_check_modules(SWRESAMPLE REQUIRED IMPORTED_TARGET libswresample)
 pkg_check_modules(CURL REQUIRED IMPORTED_TARGET libcurl)
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets DBus)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Network DBus)
 find_package(OpenGL REQUIRED)
 find_package(Threads REQUIRED)
 
@@ -70,9 +70,14 @@ target_link_libraries(hTV PRIVATE
     Threads::Threads
 )
 
+# The update window, a program of its own (it replaces the package hTV is from).
+add_executable(htv-update linux/update_window.cpp)
+target_link_libraries(htv-update PRIVATE Qt6::Widgets Qt6::Network)
+
 # Install rules -- used by `cmake --install build` directly, and by the
 # PKGBUILD's package() step for `makepkg -si` on Arch/CachyOS.
 include(GNUInstallDirs)
 
 install(TARGETS hTV RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(TARGETS htv-update RUNTIME DESTINATION lib/htv)
 install(FILES linux/hTV.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
