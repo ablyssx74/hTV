@@ -18,6 +18,8 @@ requires {
 	haiku
 	libsdl2$(is32bit)
 	curl$(is32bit)
+	mpv$(is32bit)
+	ffmpeg8$(is32bit)
 }	
 urls {
 	"https://github.com/ablyssx74/hTV"
