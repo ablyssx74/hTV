@@ -9,6 +9,9 @@ What does this do exactly?
 1. Plays your favorite videos or audio either from a local file, or URL.
 2. Built with  libmpv backend and libsdl2: Supports fullscreen, OCD menu, rewind fast-forward, and mute.
 
+Captions
+1. Captions and subtitles start turned off. Press **C** to turn them on, and **C** again to turn them off.
+
 Audio Configuration
 1. Right click anywhere on the player to bring up the context menu, then choose "Config".
 2. The Config window has a 15-band graphic EQ (with Flat/Rock/Jazz/Bass Boost presets) paired with a compact In/Lmt/Rel limiter column sitting right next to the EQ bands, plus Reverb (Room/Hall/Plate/Canyon) and a tunable Chorus (Rate/Depth/Mix) effect -- both of the latter stay tucked away until you actually check "Enable Reverb"/"Enable Chorus", so the window doesn't reserve space for controls that aren't doing anything. Layout mirrors [HaikuSuperMusicThingy](https://github.com/ablyssx74/HaikuSuperMusicThingy)'s own EQ/limiter placement and abbreviations.

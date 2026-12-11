@@ -1276,6 +1276,9 @@ int main(int argc, char* argv[]) {
     mpv_set_option_string(ctx.mpv, "force-seekable", "yes");     
     mpv_set_option_string(ctx.mpv, "video-sync", "audio");
     mpv_set_option_string(ctx.mpv, "audio-pitch-correction", "no");
+    // Captions and subtitles start hidden; mpv would otherwise show a broadcast's
+    // closed captions by itself. The C key turns them on and off.
+    mpv_set_option_string(ctx.mpv, "sub-visibility", "no");
     mpv_set_option_string(ctx.mpv, "speed", "1.05");
 
     if (mpv_initialize(ctx.mpv) < 0) {
@@ -1357,6 +1360,15 @@ int main(int argc, char* argv[]) {
                         }
                         case SDLK_LEFTBRACKET: mpv_command_string(ctx.mpv, "add speed -0.01"); break;
                         case SDLK_RIGHTBRACKET: mpv_command_string(ctx.mpv, "add speed 0.01"); break;
+                        case SDLK_c: {
+                            int shown = 0;
+                            mpv_get_property(ctx.mpv, "sub-visibility", MPV_FORMAT_FLAG, &shown);
+                            shown = !shown;
+                            mpv_set_property(ctx.mpv, "sub-visibility", MPV_FORMAT_FLAG, &shown);
+                            mpv_command_string(ctx.mpv, shown ? "show-text \"Captions: on\""
+                                                              : "show-text \"Captions: off\"");
+                            break;
+                        }
                         case SDLK_f: {
                             ctx.isFullscreen = !ctx.isFullscreen;
                             SDL_SetWindowFullscreen(ctx.window, ctx.isFullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
