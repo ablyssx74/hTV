@@ -1,0 +1,21 @@
+# hTV on Vitruvian (make -f Makefile.vitruvian, then ./package-vitruvian.sh). Needs the libmpv, SDL2, curl and OpenGL
+# development packages.
+VERSION := $(shell tr -d 'v \r\n' < VERSION)
+OUT := out-vitruvian
+CXXFLAGS = -std=c++17 -O3 -Wall -Wno-multichar
+DEFINES = -DHTV_VITRUVIAN -DAPP_LOCAL_VERSION=\"v$(VERSION)\"
+PKGS = vos mpv libcurl sdl2 gl
+
+all: $(OUT)/hTV
+
+$(OUT)/hTV: hTV.cpp audio_fx.cpp audio_fx.h vitruvian/htv_vos.h hTV.rdef VERSION
+	mkdir -p $(OUT)
+	$(CXX) $(CXXFLAGS) $(DEFINES) $$(pkg-config --cflags $(PKGS)) hTV.cpp audio_fx.cpp -o $@ \
+		$$(pkg-config --libs $(PKGS)) -lbe -ltracker -lpthread
+	sed -e 's/@V_MAJOR@/$(word 1,$(subst ., ,$(VERSION)))/' -e 's/@V_MINOR@/$(word 2,$(subst ., ,$(VERSION)))/' \
+		-e 's/@V_MIDDLE@/$(word 3,$(subst ., ,$(VERSION)))/' -e 's/@VERSION@/$(VERSION)/' hTV.rdef > $(OUT)/hTV.rdef
+	rc -o $(OUT)/hTV.rsrc $(OUT)/hTV.rdef
+	xres -o $@ $(OUT)/hTV.rsrc
+
+clean:
+	rm -rf $(OUT)

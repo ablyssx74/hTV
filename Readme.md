@@ -34,6 +34,21 @@ Supports 64/32 bit builds
 make release
 ```
 
+## Vitruvian
+
+Install it with Ablyss Package Manager, or download the `.deb` from the newest `-vitruvian` release and run
+`sudo apt install ./htv_<version>_amd64.deb`. The package installs only on the `vos` version it was built on.
+
+To build it (needs `libmpv-dev libsdl2-dev libgl-dev libcurl4-openssl-dev`):
+```
+make -f Makefile.vitruvian
+./package-vitruvian.sh
+```
+
+Vitruvian's SDL cannot open a window, so SDL's window stays offscreen (it holds the OpenGL context) and
+`vitruvian/htv_vos.h` shows each frame in a normal window. `HTV_RENDER=sw hTV` draws without OpenGL. The built-in
+update check is off there: Ablyss Package Manager does the updating.
+
 ## Linux build
 
 hTV also builds natively on Linux, playback (SDL2 + libmpv) side by side with

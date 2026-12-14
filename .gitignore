@@ -14,3 +14,7 @@
 /src/
 *.pkg.tar.*
 .SRCINFO
+
+# Vitruvian build and package
+/out-vitruvian/
+*.deb

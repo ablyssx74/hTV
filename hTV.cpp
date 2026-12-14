@@ -75,6 +75,10 @@
 // linux/linux_config_ui.cpp drive the same gAudioCfg.
 #include "audio_fx.h"
 
+#ifdef HTV_VITRUVIAN
+#include "vitruvian/htv_vos.h"
+#endif
+
 // The version comes from the VERSION file: the Makefile passes it in (-DAPP_LOCAL_VERSION="v1.3.1").
 #ifndef APP_LOCAL_VERSION
 #error "APP_LOCAL_VERSION is not set: build with the Makefile, which takes it from the VERSION file"
@@ -1180,6 +1184,10 @@ int main(int argc, char* argv[]) {
     // --- CHECK FOR MESA OPENGL DRIVER CAPABILITY AT RUNTIME ---
     struct stat mesaBuffer;
     bool hasHardwareDriver = (stat("/boot/system/add-ons/opengl/egl_vendor.d/libEGL_mesa.so", &mesaBuffer) == 0);
+#ifdef HTV_VITRUVIAN   // (Mesa is the system's OpenGL; HTV_RENDER=sw draws without it)
+    const char* renderChoice = getenv("HTV_RENDER");
+    hasHardwareDriver = renderChoice == nullptr || strcmp(renderChoice, "sw") != 0;
+#endif
 
     PlayerCtx ctx;
     ctx.isRunning = true;
@@ -1196,8 +1204,10 @@ int main(int argc, char* argv[]) {
         printf("[DEBUG] Drivers detected. Requesting hardware OpenGL context...\n");
         SDL_GL_MakeCurrent(NULL, NULL);
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_COMPATIBILITY);
+#ifndef HTV_VITRUVIAN   // (the drivers there do not all reach 4.6; take what they give)
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
+#endif
         SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
     } else {
         printf("[DEBUG] Drivers missing. Initializing fallback 2D blit engine...\n");
@@ -1239,6 +1249,9 @@ int main(int argc, char* argv[]) {
             hasHardwareDriver = false; // Graceful fallback if creation error triggers
         } else {
             SDL_GL_MakeCurrent(ctx.window, ctx.glContext);
+#ifdef HTV_VITRUVIAN
+            printf("[DEBUG] OpenGL: %s, %s\n", (const char*)glGetString(GL_RENDERER), (const char*)glGetString(GL_VERSION));
+#endif
         }
     }
 
@@ -1331,12 +1344,16 @@ int main(int argc, char* argv[]) {
     uint32_t lastTitleUpdate = 0;
     bool needsRender = false; 
 
+#ifdef HTV_VITRUVIAN   // (Ablyss Package Manager does the updating)
+	(void)BackgroundUpdateChecker;
+#else
 	{
 	    thread_id updateThread = spawn_thread(BackgroundUpdateChecker, "htv_update_checker", B_LOW_PRIORITY, nullptr);
 	    if (updateThread >= B_OK) {
 	        resume_thread(updateThread);
 	    }
 	}
+#endif
 
     while (ctx.isRunning) {
         if (SDL_WaitEvent(&event)) {
@@ -1468,7 +1485,11 @@ int main(int argc, char* argv[]) {
                 glClear(GL_COLOR_BUFFER_BIT);
 
                 mpv_opengl_fbo fbo{ 0, w, h, 0 };
+#ifdef HTV_VITRUVIAN   // (read back into a bitmap, whose rows run from the top)
+                int flip_y = 0;
+#else
                 int flip_y = 1;
+#endif
 
                 mpv_render_param renderParams[] = {
                     {MPV_RENDER_PARAM_OPENGL_FBO, &fbo},
