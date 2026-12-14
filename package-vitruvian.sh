@@ -4,7 +4,7 @@
 set -e
 umask 022   # (the folders in the package must not be group-writable)
 cd "$(dirname "$0")"
-ver=$(tr -d 'v \r\n' < VERSION)-2
+ver=$(tr -d 'v \r\n' < VERSION)-3
 vos=$(dpkg-query -W -f='${Version}' vos)
 root=$(mktemp -d)
 chmod 755 "$root"
@@ -19,6 +19,9 @@ resattr -O -o /system/apps/hTV /system/apps/hTV || true
 mimeset -f /system/apps/hTV || true
 END
 chmod 755 "$root/DEBIAN/postinst"
+# the entry in the Deskbar's Applications menu
+mkdir -p "$root/system/data/deskbar/menu/Applications"
+ln -s /system/apps/hTV "$root/system/data/deskbar/menu/Applications/hTV"
 cat > "$root/DEBIAN/control" <<EOC
 Package: htv
 Version: $ver
