@@ -4,7 +4,7 @@
 set -e
 umask 022   # (the folders in the package must not be group-writable)
 cd "$(dirname "$0")"
-ver=$(tr -d 'v \r\n' < VERSION)-1
+ver=$(tr -d 'v \r\n' < VERSION)-2
 vos=$(dpkg-query -W -f='${Version}' vos)
 root=$(mktemp -d)
 chmod 755 "$root"

@@ -1292,7 +1292,11 @@ int main(int argc, char* argv[]) {
     // Captions and subtitles start hidden; mpv would otherwise show a broadcast's
     // closed captions by itself. The C key turns them on and off.
     mpv_set_option_string(ctx.mpv, "sub-visibility", "no");
+#ifdef HTV_VITRUVIAN
+    mpv_set_option_string(ctx.mpv, "speed", "1.0");
+#else
     mpv_set_option_string(ctx.mpv, "speed", "1.05");
+#endif
 
     if (mpv_initialize(ctx.mpv) < 0) {
         fprintf(stderr, "Failed to initialize mpv client core\n");
