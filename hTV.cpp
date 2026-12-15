@@ -1151,6 +1151,27 @@ static int32 BackgroundUpdateChecker(void* data) {
     return B_OK;
 }
 
+#ifdef HTV_VITRUVIAN
+#include <dlfcn.h>
+
+// True when there is an NVIDIA card with its driver's video decoding library (the open driver ships libnvcuvid with the
+// card's other libraries; without a card the library is not there or the device is missing).
+static bool NvidiaDecoderPresent() {
+    if (access("/dev/nvidiactl", F_OK) != 0) return false;
+    void* lib = dlopen("libnvcuvid.so.1", RTLD_LAZY | RTLD_LOCAL);
+    if (lib == nullptr) return false;
+    dlclose(lib);
+    return true;
+}
+
+// mpv takes the first of a list of decoders that works, so the order is also the fallback: the NVIDIA decoder drawn without
+// a copy through the card, the same with a copy back, then what mpv finds by itself. HTV_HWDEC=<mpv's name> overrides it.
+static const char* ChooseHwdec() {
+    if (const char* chosen = getenv("HTV_HWDEC")) return chosen;
+    return NvidiaDecoderPresent() ? "nvdec,nvdec-copy,auto" : "auto";
+}
+#endif
+
 int main(int argc, char* argv[]) {
     // libcurl's global init is NOT thread-safe against other concurrently running
     // threads in the process. Doing it once here, from the main thread, before any
@@ -1272,15 +1293,30 @@ int main(int argc, char* argv[]) {
 
     if (hasHardwareDriver) {
         mpv_set_option_string(ctx.mpv, "vo", "libmpv");
-        mpv_set_option_string(ctx.mpv, "hwdec", "yes"); 
+#ifdef HTV_VITRUVIAN
+        // The video decoder: the NVIDIA card's (NVDEC) when the driver has one, else whatever mpv finds
+        const char* hwdec = ChooseHwdec();
+        printf("[DEBUG] Video decoding: %s\n", hwdec);
+        mpv_set_option_string(ctx.mpv, "hwdec", hwdec);
+#else
+        mpv_set_option_string(ctx.mpv, "hwdec", "yes");
+#endif
     } else {
         mpv_set_option_string(ctx.mpv, "vo", "libmpv");
         mpv_set_option_string(ctx.mpv, "profile", "sw-fast");
         mpv_set_option_string(ctx.mpv, "hwdec", "no"); 
     }
 
+#ifdef HTV_VITRUVIAN   // (HTV_MPV_LOG=1 lets mpv talk, for finding out which decoder it took)
+    if (getenv("HTV_MPV_LOG") != nullptr) {
+        mpv_set_option_string(ctx.mpv, "terminal", "yes");
+        mpv_set_option_string(ctx.mpv, "msg-level", "all=v");
+    } else
+#endif
+    {
     mpv_set_option_string(ctx.mpv, "terminal", "no");
     mpv_set_option_string(ctx.mpv, "msg-level", "all=no");
+    }
     mpv_set_option_string(ctx.mpv, "osd-level", "1");
 
     mpv_set_option_string(ctx.mpv, "cache", "yes");               

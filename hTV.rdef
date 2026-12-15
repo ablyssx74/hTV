@@ -1,5 +1,15 @@
 resource app_signature "application/x-vnd.hTV";
 
+// Each file opened with hTV is given to a new copy as its argument (the player takes the file to play from argv).
+resource app_flags B_MULTIPLE_LAUNCH | B_ARGV_ONLY;
+
+// The types of file hTV opens: what Tracker's "Open with" lists the player for.
+resource file_types message {
+	"types" = "audio",
+	"types" = "video",
+	"types" = "application/ogg"
+};
+
 resource app_version {
     major  = @V_MAJOR@,
     minor  = @V_MINOR@,
