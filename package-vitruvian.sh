@@ -4,7 +4,7 @@
 set -e
 umask 022   # (the folders in the package must not be group-writable)
 cd "$(dirname "$0")"
-ver=$(tr -d 'v \r\n' < VERSION)-4
+ver=$(tr -d 'v \r\n' < VERSION)-5
 vos=$(dpkg-query -W -f='${Version}' vos)
 root=$(mktemp -d)
 chmod 755 "$root"
@@ -27,7 +27,7 @@ Package: htv
 Version: $ver
 Architecture: amd64
 Maintainer: ablyssx74 <noreply@users.noreply.github.com>
-Depends: vos (= $vos), libmpv2, libsdl2-2.0-0, libgl1, libegl1, libgl1-mesa-dri, libcurl4t64, libstdc++6
+Depends: vos (>= 0.7.0+git250), vos (<< 0.8~), libmpv2, libsdl2-2.0-0, libgl1, libegl1, libgl1-mesa-dri, libcurl4t64, libstdc++6
 Section: video
 Priority: optional
 Description: hTV, an audio and video player, for Vitruvian
