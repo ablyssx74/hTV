@@ -1249,6 +1249,17 @@ int main(int argc, char* argv[]) {
         }
     }
 
+    // As small as a thumbnail, but never gone. Set on the window itself: on Haiku SDL_SetWindowMinimumSize() leaves the
+    // window unable to get any smaller than it is at that moment. Only now: without OpenGL, SDL_CreateRenderer() replaces
+    // the window with a new one.
+    for (int32 i = 0; be_app != nullptr && i < be_app->CountWindows(); i++) {
+        BWindow* window = be_app->WindowAt(i);
+        if (window == nullptr || !window->Lock()) continue;
+        if (strcmp(window->Title(), SDL_GetWindowTitle(ctx.window)) == 0)
+            window->SetSizeLimits(159, 32767, 89, 32767);
+        window->Unlock();
+    }
+
     ctx.mpv = mpv_create();
     if (!ctx.mpv) {
         fprintf(stderr, "Failed to create mpv handle instance\n");
