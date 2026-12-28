@@ -235,6 +235,15 @@ inline void SetWindowTitle(SDL_Window*, const char* title)
 	}
 }
 
+// (the window on screen is ours, so SDL's minimum for its hidden one would do nothing)
+inline void SetWindowMinimumSize(SDL_Window*, int w, int h)
+{
+	if (gWindow != nullptr && gWindow->Lock()) {
+		gWindow->SetSizeLimits(w - 1, 32767, h - 1, 32767);
+		gWindow->Unlock();
+	}
+}
+
 inline void RaiseWindow(SDL_Window*)
 {
 	if (gWindow != nullptr)
@@ -366,6 +375,7 @@ inline void RenderPresent(SDL_Renderer*) { Present(); }
 #define SDL_CreateWindow        htv_vos::CreateWindow
 #define SDL_DestroyWindow       htv_vos::DestroyWindow
 #define SDL_SetWindowTitle      htv_vos::SetWindowTitle
+#define SDL_SetWindowMinimumSize htv_vos::SetWindowMinimumSize
 #define SDL_RaiseWindow         htv_vos::RaiseWindow
 #define SDL_GetWindowSize       htv_vos::GetWindowSize
 #define SDL_GetWindowPosition   htv_vos::GetWindowPosition

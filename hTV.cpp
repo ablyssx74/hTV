@@ -1261,6 +1261,8 @@ int main(int argc, char* argv[]) {
         SDL_Quit();
         return 1;
     }
+    // as small as a thumbnail, but never gone
+    SDL_SetWindowMinimumSize(ctx.window, 160, 90);
 
     // Allocate graphics subsystems conditionally based on our runtime flag
     if (hasHardwareDriver) {
