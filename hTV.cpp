@@ -983,6 +983,38 @@ static void ShowMainContextMenu(BPoint screenPoint) {
     contextMenu->Go(screenPoint, true /* deliversMessage */, false /* openAnyway */, true /* async */);
 }
 
+// mpv ends every frame it draws with an OpenGL fence, and frees those only when it swaps the window's buffers
+// itself. Drawing through the render API it never does, so they pile up (about 1 GB an hour at 60 frames a
+// second). The frame's last fence is that one: it is noted here, and deleted once the frame is drawn.
+// Only up to mpv 0.41: a later mpv makes no such fence, and the last one would be one it still waits for.
+typedef void* (APIENTRY *FenceSyncFunc)(unsigned int, unsigned int);
+typedef void (APIENTRY *DeleteSyncFunc)(void*);
+static FenceSyncFunc gFenceSync = nullptr;
+static DeleteSyncFunc gDeleteSync = nullptr;
+static void* gLastFence = nullptr;
+static bool gFreeFences = false;
+
+// is this a released mpv up to 0.41? ("mpv v0.41.0"; a build from git has "-<commits>-g<hash>" after it)
+static bool MpvKeepsItsFences(mpv_handle* mpv) {
+    char* version = mpv_get_property_string(mpv, "mpv-version");
+    int major = 0, minor = 0;
+    bool keeps = version != nullptr && strstr(version, "-g") == nullptr
+        && sscanf(version, "mpv v%d.%d", &major, &minor) == 2 && major == 0 && minor <= 41;
+    printf("[DEBUG] %s%s\n", version != nullptr ? version : "mpv, version unknown",
+        keeps ? ": hTV frees the fence of each frame" : "");
+    mpv_free(version);
+    return keeps;
+}
+
+static void* APIENTRY NoteFenceSync(unsigned int condition, unsigned int flags) {
+    return gLastFence = gFenceSync(condition, flags);
+}
+
+static void APIENTRY NoteDeleteSync(void* fence) {
+    if (fence == gLastFence) gLastFence = nullptr;   // (mpv freed it itself)
+    gDeleteSync(fence);
+}
+
 // Wake up the main loop on a new video frame arrival
 void on_mpv_render_update(void* ctx) {
     SDL_Event event;
@@ -1360,10 +1392,20 @@ int main(int argc, char* argv[]) {
 
     if (hasHardwareDriver) {
         glParams.get_proc_address = [](void* ctx, const char* name) -> void* {
-            return (void*)SDL_GL_GetProcAddress(name);
+            void* func = (void*)SDL_GL_GetProcAddress(name);
+            if (func != nullptr && gFreeFences && strcmp(name, "glFenceSync") == 0) {
+                gFenceSync = (FenceSyncFunc)func;
+                return (void*)NoteFenceSync;
+            }
+            if (func != nullptr && strcmp(name, "glDeleteSync") == 0) {
+                gDeleteSync = (DeleteSyncFunc)func;
+                return (void*)NoteDeleteSync;
+            }
+            return func;
         };
         glParams.get_proc_address_ctx = nullptr;
         paramsPtr = paramsHW;
+        gFreeFences = MpvKeepsItsFences(ctx.mpv);
     } else {
         paramsPtr = paramsSW;
     }
@@ -1539,7 +1581,12 @@ int main(int argc, char* argv[]) {
                     {MPV_RENDER_PARAM_INVALID, nullptr}
                 };
 
+                gLastFence = nullptr;
                 mpv_render_context_render(ctx.mpvRender, renderParams);
+                if (gLastFence != nullptr && gDeleteSync != nullptr) {
+                    gDeleteSync(gLastFence);
+                    gLastFence = nullptr;
+                }
                 SDL_GL_SwapWindow(ctx.window);
             } else {
                 if (!ctx.texture || ctx.texWidth != w || ctx.texHeight != h) {
